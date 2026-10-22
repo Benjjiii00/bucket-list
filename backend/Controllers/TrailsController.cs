@@ -1,5 +1,6 @@
 using BucketListAPI.Models;
 using BucketListAPI.ORM;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,7 @@ namespace BucketListAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class TrailsController : ControllerBase
 {
     private readonly BucketListDbContext _dbContext;

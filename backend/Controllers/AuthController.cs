@@ -4,6 +4,8 @@ using System.Text;
 using BucketListAPI.Models;
 using BucketListAPI.ORM;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BucketListAPI.Controllers;
@@ -12,16 +14,19 @@ using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
 [Route("api/auth")]
+[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     private readonly BucketListDbContext _context;
     private readonly IConfiguration _config;
+    private readonly IPasswordHasher<User> _passwordHasher;
     private const int PasswordMinLength = 8;
 
-    public AuthController(BucketListDbContext context, IConfiguration config)
+    public AuthController(BucketListDbContext context, IConfiguration config, IPasswordHasher<User> passwordHasher)
     {
         _context = context;
         _config = config;
+        _passwordHasher = passwordHasher;
     }
 
     [HttpPost("register")]
@@ -54,10 +59,10 @@ public class AuthController : ControllerBase
         var user = new User
         {
             Email = request.Email,
-            PasswordHash = HashPassword(request.Password),
             CreatedAtUtc = DateTime.UtcNow,
             UpdatedAtUtc = DateTime.UtcNow
         };
+        user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
@@ -83,7 +88,7 @@ public class AuthController : ControllerBase
 
         // User suchen
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
-        if (user == null || !VerifyPassword(request.Password, user.PasswordHash))
+        if (user == null || !await VerifyPasswordAsync(user, request.Password))
             return Unauthorized(new ErrorResponse("E-Mail oder Passwort sind falsch"));
 
         var token = GenerateJwtToken(user);
@@ -92,19 +97,32 @@ public class AuthController : ControllerBase
     }
 
     // Hilfsmethoden
-    private static string HashPassword(string password)
+    private async Task<bool> VerifyPasswordAsync(User user, string password)
     {
-        using (var sha256 = SHA256.Create())
+        var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
+        if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
-            var hashedBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
-            return Convert.ToBase64String(hashedBytes);
+            user.PasswordHash = _passwordHasher.HashPassword(user, password);
+            user.UpdatedAtUtc = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return true;
         }
-    }
 
-    private static bool VerifyPassword(string password, string hash)
-    {
-        var hashOfInput = HashPassword(password);
-        return hashOfInput == hash;
+        if (result == PasswordVerificationResult.Success)
+            return true;
+
+        // Bestehende SHA-256-Hashes einmalig migrieren, sobald sich der User anmeldet.
+        using var sha256 = SHA256.Create();
+        var legacyHash = Convert.ToBase64String(sha256.ComputeHash(Encoding.UTF8.GetBytes(password)));
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(legacyHash),
+                Encoding.UTF8.GetBytes(user.PasswordHash)))
+            return false;
+
+        user.PasswordHash = _passwordHasher.HashPassword(user, password);
+        user.UpdatedAtUtc = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+        return true;
     }
 
     private string GenerateJwtToken(User user)

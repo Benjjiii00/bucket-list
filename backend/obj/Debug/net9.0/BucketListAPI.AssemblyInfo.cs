@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("bucket-list-api-development")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("BucketListAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0e167fb1c87cb9990da75fe95e8b15358d335065")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a6e87b86a500f180837a180a5c540f3710e88775")]
 [assembly: System.Reflection.AssemblyProductAttribute("BucketListAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BucketListAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

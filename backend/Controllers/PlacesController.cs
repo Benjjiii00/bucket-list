@@ -8,6 +8,7 @@ namespace BucketListAPI.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class PlacesController : ControllerBase
 {
     private readonly BucketListDbContext _dbContext;

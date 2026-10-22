@@ -1,0 +1,14 @@
+# Local secrets and environment-specific configuration
+backend/appsettings.Local.json
+backend/*.local.json
+
+# Build output
+backend/bin/
+backend/obj/
+frontend/node_modules/
+frontend/dist/
+
+# Local database and uploads
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal

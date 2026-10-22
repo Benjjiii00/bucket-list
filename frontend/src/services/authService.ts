@@ -29,6 +29,13 @@ class AuthService {
   private tokenKey = 'auth_token';
   private userKey = 'auth_user';
 
+  constructor() {
+    const token = this.getToken();
+    if (token) {
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+  }
+
   async register(data: RegisterRequest): Promise<AuthResponse> {
     try {
       const response = await axios.post<AuthResponse>(`${API_URL}/register`, data);

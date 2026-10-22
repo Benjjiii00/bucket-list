@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using BucketListAPI.ORM;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -33,10 +34,9 @@ builder.Services.AddCors(options =>
 
 // JWT Authentication
 var jwtSecret = builder.Configuration["Jwt:Secret"];
-if (string.IsNullOrEmpty(jwtSecret) || jwtSecret.Length < 32)
+if (string.IsNullOrWhiteSpace(jwtSecret) || jwtSecret.Length < 32)
 {
-    jwtSecret = "this-is-a-temporary-secret-key-please-change-it-to-at-least-32-chars!";
-    Console.WriteLine("⚠️ WARNING: Using temporary JWT secret. Set Jwt:Secret in appsettings.json!");
+    throw new InvalidOperationException("Jwt:Secret fehlt oder ist kürzer als 32 Zeichen. Konfiguriere es über .NET User Secrets oder eine Umgebungsvariable.");
 }
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -54,6 +54,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IPasswordHasher<BucketListAPI.Models.User>, PasswordHasher<BucketListAPI.Models.User>>();
 
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
 {
@@ -63,9 +64,9 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(optio
 builder.Services.AddDbContext<BucketListDbContext>(options =>
 {
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-    if (string.IsNullOrWhiteSpace(connectionString) || connectionString.Contains("Database=;") || connectionString.Contains("Password=;"))
+    if (string.IsNullOrWhiteSpace(connectionString))
     {
-        connectionString = "Server=localhost;Port=3306;Database=bucket_list;User=root;Password=sycbR8p4y*Tr;";
+        throw new InvalidOperationException("ConnectionStrings:DefaultConnection fehlt. Konfiguriere sie über .NET User Secrets oder eine Umgebungsvariable.");
     }
 
     options.UseMySql(connectionString, new MySqlServerVersion(new Version(8, 0, 36)));
